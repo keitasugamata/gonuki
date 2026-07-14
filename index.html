@@ -1,0 +1,1460 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>五抜き 🎲</title>
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, 'Hiragino Kaku Gothic Pro', sans-serif;
+      color: #eee;
+      min-height: 100dvh;
+      /* 暗いマホガニー調の木目テーブル */
+      background-color: #180c04;
+      background-image:
+        repeating-linear-gradient(
+          91deg,
+          transparent 0px, transparent 3px,
+          rgba(255,255,255,0.010) 3px, rgba(255,255,255,0.010) 4px
+        ),
+        repeating-linear-gradient(
+          89deg,
+          transparent 0px, transparent 18px,
+          rgba(0,0,0,0.08) 18px, rgba(0,0,0,0.08) 20px
+        ),
+        repeating-linear-gradient(
+          91.8deg,
+          transparent 0px, transparent 52px,
+          rgba(255,255,255,0.016) 52px, rgba(255,255,255,0.016) 54px
+        ),
+        repeating-linear-gradient(
+          90.5deg,
+          transparent 0px, transparent 110px,
+          rgba(0,0,0,0.055) 110px, rgba(0,0,0,0.055) 112px
+        ),
+        linear-gradient(
+          158deg,
+          #2a1806 0%, #180c04 15%,
+          #2e1c0a 32%, #1c1006 50%,
+          #261608 68%, #180a02 84%,
+          #2c1a08 100%
+        );
+    }
+    .screen {
+      display: none;
+      flex-direction: column;
+      min-height: 100dvh;
+      padding: 16px 16px 28px;
+      max-width: 500px;
+      margin: 0 auto;
+      position: relative;
+      z-index: 1;
+    }
+    .screen.active { display: flex; }
+
+    .title {
+      font-size: 2.6rem;
+      font-weight: 900;
+      text-align: center;
+      background: linear-gradient(135deg, #ffd700, #ff8c00);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      margin: 10px 0 4px;
+    }
+    .subtitle { text-align: center; color: #666; font-size: 0.88rem; margin-bottom: 16px; }
+
+    .card {
+      background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 16px;
+      padding: 16px;
+      margin: 8px 0;
+    }
+    .card-label {
+      font-size: 0.75rem;
+      color: #a29bfe;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      margin-bottom: 12px;
+    }
+
+    .btn {
+      display: block;
+      width: 100%;
+      padding: 16px;
+      border: none;
+      border-radius: 14px;
+      font-size: 1.1rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.1s, opacity 0.2s;
+      margin: 6px 0;
+      font-family: inherit;
+    }
+    .btn:active { transform: scale(0.97); }
+    .btn:disabled { opacity: 0.35; cursor: not-allowed; transform: none !important; }
+    .btn-gold   { background: linear-gradient(135deg, #ffd700, #ff8c00); color: #111; }
+    .btn-purple { background: linear-gradient(135deg, #6c5ce7, #a29bfe); color: #fff; }
+    .btn-green  { background: linear-gradient(135deg, #00b894, #00cec9); color: #fff; }
+    .btn-red    { background: linear-gradient(135deg, #e17055, #d63031); color: #fff; }
+    .btn-ghost  { background: rgba(255,255,255,0.07); color: #999; }
+
+    /* Setup */
+    .slider-row { display: flex; align-items: center; gap: 14px; }
+    input[type="range"] {
+      flex: 1; -webkit-appearance: none;
+      height: 6px; border-radius: 3px;
+      background: rgba(108,92,231,0.4); outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 26px; height: 26px; border-radius: 50%;
+      background: linear-gradient(135deg, #ffd700, #ff8c00);
+      cursor: pointer;
+    }
+    .slider-val { font-size: 2rem; font-weight: 900; color: #ffd700; min-width: 44px; text-align: center; }
+
+    .pcount-row { display: flex; gap: 6px; flex-wrap: wrap; }
+    .pcount-btn {
+      flex: 1; min-width: 40px; padding: 10px 6px;
+      border: 2px solid rgba(108,92,231,0.3);
+      border-radius: 10px; background: transparent;
+      color: #aaa; font-size: 1rem; font-weight: 700;
+      cursor: pointer; transition: all 0.15s; font-family: inherit;
+    }
+    .pcount-btn.sel { border-color: #6c5ce7; background: rgba(108,92,231,0.3); color: #fff; }
+
+    .name-inputs { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+    .name-input {
+      padding: 12px 14px; border-radius: 10px;
+      border: 2px solid rgba(255,255,255,0.1);
+      background: rgba(255,255,255,0.07);
+      color: #fff; font-size: 1rem; font-family: inherit;
+    }
+    .name-input:focus { outline: none; border-color: #6c5ce7; }
+
+    .toggle-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .toggle-text strong { font-size: 0.95rem; }
+    .toggle-text small { display: block; color: #777; font-size: 0.78rem; margin-top: 2px; }
+    .toggle { position: relative; width: 52px; height: 28px; flex-shrink: 0; }
+    .toggle input { opacity: 0; width: 0; height: 0; }
+    .toggle-slider {
+      position: absolute; inset: 0;
+      background: #333; border-radius: 14px; cursor: pointer; transition: background 0.2s;
+    }
+    .toggle-slider::before {
+      content: ''; position: absolute;
+      width: 22px; height: 22px; left: 3px; top: 3px;
+      background: white; border-radius: 50%; transition: transform 0.2s;
+    }
+    .toggle input:checked + .toggle-slider { background: #00b894; }
+    .toggle input:checked + .toggle-slider::before { transform: translateX(24px); }
+
+    /* Game */
+    .player-banner {
+      background: linear-gradient(135deg, rgba(108,92,231,0.25), rgba(162,155,254,0.1));
+      border: 1px solid rgba(108,92,231,0.3);
+      border-radius: 16px; padding: 14px; text-align: center; margin-bottom: 10px;
+    }
+    .banner-name { font-size: 1.6rem; font-weight: 900; color: #a29bfe; }
+    .banner-sub  { font-size: 0.82rem; color: #666; margin-top: 3px; }
+
+    .stats-row { display: flex; gap: 8px; margin-bottom: 10px; }
+    .stat-box { flex: 1; background: rgba(255,255,255,0.04); border-radius: 12px; padding: 10px 8px; text-align: center; }
+    .stat-val { font-size: 1.6rem; font-weight: 900; color: #ffd700; }
+    .stat-lbl { font-size: 0.7rem; color: #666; margin-top: 2px; }
+
+    /* Bowl (chinchinro style top-down view) */
+    .dice-area {
+      align-self: center;
+      width: min(310px, 88vw);
+      height: min(310px, 88vw);
+      flex-shrink: 0;
+      border-radius: 50%;
+      background:
+        radial-gradient(ellipse 32% 26% at 28% 20%, rgba(160,110,48,0.52) 0%, transparent 55%),
+        radial-gradient(ellipse 60% 55% at 42% 38%, #7a5828 0%, #4a3010 28%, #251508 60%, #0e0703 100%);
+      box-shadow:
+        0 18px 62px rgba(0,0,0,0.98),
+        inset 0 12px 38px rgba(0,0,0,0.88),
+        inset 0 -8px 22px rgba(0,0,0,0.58),
+        inset 6px 0 16px rgba(0,0,0,0.38),
+        inset -6px 0 16px rgba(0,0,0,0.32),
+        0 0 0 8px #221206,
+        0 0 0 13px #3a1e08,
+        0 0 0 17px #1c0e04,
+        0 0 0 21px rgba(0,0,0,0.55);
+      transform: perspective(560px) rotateX(22deg);
+      position: relative;
+      overflow: visible;
+      margin: 4px auto 10px;
+    }
+    .dice-area::before {
+      content: '';
+      position: absolute;
+      top: 7%; left: 10%;
+      width: 40%; height: 28%;
+      border-radius: 50%;
+      background: radial-gradient(ellipse at 40% 38%, rgba(255,255,255,0.13) 0%, transparent 70%);
+      pointer-events: none;
+      z-index: 2;
+    }
+    /* ── 3D サイコロキューブ ── */
+    .die-wrap {
+      width: 56px; height: 56px;
+      cursor: pointer;
+      user-select: none;
+      position: absolute;
+      transition: filter 0.15s;
+      will-change: transform;
+      perspective: 300px;
+      transform-style: preserve-3d;
+    }
+    .die-3d {
+      width: 56px; height: 56px;
+      transform-style: preserve-3d;
+    }
+    /* 全面共通 */
+    .die-face {
+      position: absolute;
+      width: 56px; height: 56px;
+      border-radius: 16px;
+      border: 1.5px solid rgba(0,0,0,0.15);
+      backface-visibility: hidden;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      grid-template-rows: repeat(3, 1fr);
+      padding: 9px;
+    }
+    /* 上面 (目が見える面) */
+    .die-face-top {
+      background:
+        radial-gradient(ellipse 52% 42% at 26% 20%, rgba(255,255,255,0.62) 0%, transparent 60%),
+        radial-gradient(ellipse 65% 65% at 78% 82%, rgba(0,0,0,0.13) 0%, transparent 55%),
+        linear-gradient(148deg, #f7edd6 0%, #efe3bc 35%, #e7d8a8 65%, #decc90 100%);
+      box-shadow:
+        0 6px 20px rgba(0,0,0,0.72),
+        0 2px 5px rgba(0,0,0,0.38),
+        inset 0 2px 6px rgba(255,255,255,0.92),
+        inset 0 -3px 8px rgba(0,0,0,0.24),
+        inset 2px 0 5px rgba(255,255,255,0.50),
+        inset -2px 0 5px rgba(0,0,0,0.12);
+      transform: translateZ(28px);
+      transition: background 0.1s, box-shadow 0.1s;
+    }
+    /* 側面・底面 (飛行中に見える — 上面より明確に暗い色) */
+    .die-face-bottom {
+      background: linear-gradient(148deg, #a07838, #7a5420);
+      box-shadow: inset 0 2px 8px rgba(0,0,0,0.50);
+      transform: rotateX(180deg) translateZ(25px);
+    }
+    .die-face-front {
+      background: linear-gradient(180deg, #c8a450, #a07830);
+      box-shadow: inset 0 3px 8px rgba(0,0,0,0.38), inset 0 -2px 4px rgba(255,255,255,0.18);
+      transform: rotateX(-90deg) translateZ(25px);
+    }
+    .die-face-back {
+      background: linear-gradient(0deg, #c8a450, #a07830);
+      box-shadow: inset 0 3px 8px rgba(0,0,0,0.38);
+      transform: rotateX(90deg) translateZ(25px);
+    }
+    .die-face-right {
+      background: linear-gradient(270deg, #c4a04c, #9c742c);
+      box-shadow: inset -3px 0 8px rgba(0,0,0,0.36), inset 2px 0 4px rgba(255,255,255,0.16);
+      transform: rotateY(90deg) translateZ(25px);
+    }
+    .die-face-left {
+      background: linear-gradient(90deg, #c4a04c, #9c742c);
+      box-shadow: inset 3px 0 8px rgba(0,0,0,0.36), inset -2px 0 4px rgba(255,255,255,0.16);
+      transform: rotateY(-90deg) translateZ(25px);
+    }
+    .die-wrap.selected {
+      filter: drop-shadow(0 0 10px rgba(255,215,0,0.9));
+    }
+    .die-wrap.selected .die-face-top {
+      background:
+        radial-gradient(ellipse 52% 42% at 26% 20%, rgba(255,255,255,0.65) 0%, transparent 60%),
+        linear-gradient(148deg, #fff9e0 0%, #ffeea0 40%, #ffe070 100%);
+      border-color: #d4a800;
+      box-shadow:
+        0 8px 22px rgba(255,215,0,0.55),
+        0 0 0 2px #ffd700,
+        inset 0 2px 6px rgba(255,255,255,0.90),
+        inset 0 -3px 8px rgba(180,120,0,0.18);
+    }
+    .pip {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 38% 32%, #3e2e2e, #0a0606);
+      box-shadow:
+        inset 0 1px 2px rgba(255,255,255,0.16),
+        inset 0 -1px 2px rgba(0,0,0,0.72),
+        0 1px 3px rgba(0,0,0,0.58),
+        0 0 0 0.5px rgba(0,0,0,0.22);
+      margin: auto;
+    }
+    .pip.off { visibility: hidden; }
+    .die-wrap.selected .pip {
+      background: radial-gradient(circle at 35% 32%, #e8a000, #7a4800);
+    }
+
+    /* rolling animation handled by Web Animations API in JS */
+
+    @keyframes diePopOut {
+      0%   { transform: scale(1) rotate(0deg); opacity: 1; }
+      35%  { transform: scale(1.2) rotate(15deg); }
+      100% { transform: scale(0) rotate(30deg); opacity: 0; }
+    }
+    .die-wrap.removing { animation: diePopOut 0.3s ease-in forwards; pointer-events: none; }
+
+    .empty-state { text-align: center; color: #555; font-size: 0.95rem; padding: 20px; width: 100%; }
+    .empty-state.success { color: #00b894; font-size: 1.5rem; }
+
+    .hint-bar {
+      padding: 10px 14px; border-radius: 10px;
+      font-size: 0.9rem; text-align: center; margin: 6px 0;
+      min-height: 42px; display: flex; align-items: center; justify-content: center;
+    }
+    .hint-bar.neutral { background: rgba(255,255,255,0.04); color: #888; }
+    .hint-bar.ok      { background: rgba(0,184,148,0.15); color: #00cec9; }
+    .hint-bar.warn    { background: rgba(225,112,85,0.15); color: #e17055; }
+    .hint-bar.info    { background: rgba(108,92,231,0.15); color: #a29bfe; }
+
+    /* Results */
+    .score-list { list-style: none; margin: 8px 0; }
+    .score-item {
+      display: flex; align-items: center;
+      padding: 12px 14px; border-radius: 12px; margin-bottom: 6px;
+      background: rgba(255,255,255,0.04); gap: 10px;
+    }
+    .score-item.winner { background: rgba(255,215,0,0.1); border: 1px solid rgba(255,215,0,0.3); }
+    .score-item.loser  { background: rgba(225,112,85,0.1); border: 1px solid rgba(225,112,85,0.3); }
+    .score-rank { font-size: 1.3rem; min-width: 34px; }
+    .score-name { flex: 1; font-weight: 700; }
+    .score-pts  { font-size: 1.2rem; font-weight: 900; }
+    .score-item.winner .score-pts { color: #ffd700; }
+    .score-item.loser  .score-pts { color: #e17055; }
+    .zn-badge {
+      font-size: 0.68rem; background: rgba(0,184,148,0.2);
+      color: #00b894; border: 1px solid rgba(0,184,148,0.4);
+      border-radius: 4px; padding: 2px 5px; white-space: nowrap;
+    }
+
+    .penalty-card {
+      background: linear-gradient(135deg, rgba(214,48,49,0.12), rgba(225,112,85,0.08));
+      border: 2px solid rgba(225,112,85,0.4);
+      border-radius: 20px; padding: 20px; text-align: center; margin: 12px 0;
+    }
+    .pen-loser  { font-size: 1.2rem; color: #e17055; margin-bottom: 6px; }
+    .pen-shots  { font-size: 3.8rem; font-weight: 900; color: #ffd700; line-height: 1; }
+    .pen-unit   { font-size: 1.1rem; color: #aaa; margin-top: 4px; }
+    .pen-formula{ font-size: 0.78rem; color: #666; margin-top: 10px; }
+
+    .spacer { flex: 1; }
+
+    /* 全抜きオーバーレイ */
+    #zennuki-overlay {
+      position: fixed; inset: 0; z-index: 999;
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      background: rgba(0,0,0,0.88);
+      opacity: 0; pointer-events: none;
+      transition: opacity 0.25s;
+      overflow: hidden;
+    }
+    #zennuki-overlay.show { opacity: 1; pointer-events: all; }
+    .zen-title {
+      font-size: 4rem; font-weight: 900;
+      background: linear-gradient(135deg, #ffd700, #ff8c00, #ffd700);
+      background-size: 200%;
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      background-clip: text;
+      animation: zenPop 0.5s cubic-bezier(0.3,1.6,0.6,1) both, shimmer 1.5s linear infinite;
+      text-align: center; line-height: 1;
+    }
+    .zen-emoji {
+      font-size: 2.5rem; margin: 12px 0;
+      animation: zenPop 0.5s 0.1s cubic-bezier(0.3,1.6,0.6,1) both;
+    }
+    .zen-name {
+      font-size: 1.8rem; font-weight: 900; color: #a29bfe;
+      animation: zenPop 0.5s 0.2s cubic-bezier(0.3,1.6,0.6,1) both;
+      margin-top: 4px;
+    }
+    .zen-sub {
+      font-size: 1rem; color: #888; margin-top: 8px;
+      animation: zenPop 0.5s 0.3s cubic-bezier(0.3,1.6,0.6,1) both;
+    }
+    @keyframes zenPop {
+      0%   { transform: scale(0.2); opacity: 0; }
+      100% { transform: scale(1);   opacity: 1; }
+    }
+    @keyframes shimmer {
+      0%   { background-position: 0% 50%; }
+      100% { background-position: 200% 50%; }
+    }
+    .confetti {
+      position: absolute; border-radius: 2px;
+      animation: confettiFall linear forwards;
+    }
+    @keyframes confettiFall {
+      0%   { opacity: 1; transform: translateY(-10px) rotate(0deg); }
+      100% { opacity: 0; transform: translateY(100vh) rotate(900deg); }
+    }
+
+    /* ── テーブル上の雰囲気アイテム ── */
+    #bg-scene {
+      position: fixed; inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      overflow: hidden;
+    }
+    .bg-item { position: absolute; }
+  </style>
+</head>
+<body>
+
+<!-- ===== テーブル上の雰囲気アイテム (上から見た視点) ===== -->
+<div id="bg-scene" aria-hidden="true">
+
+  <!-- ビールジョッキ (上から: 泡・取っ手) -->
+  <svg class="bg-item" style="width:140px;left:48px;top:26vh;transform:rotate(-8deg);opacity:0.50;filter:drop-shadow(0 10px 24px rgba(0,0,0,0.88))"
+       xmlns="http://www.w3.org/2000/svg" viewBox="0 0 130 130">
+    <!-- 取っ手 -->
+    <path d="M92,46 Q128,46 128,65 Q128,84 92,84" fill="none" stroke="rgba(192,218,248,0.52)" stroke-width="8" stroke-linecap="round"/>
+    <!-- ガラスリム (外) -->
+    <circle cx="60" cy="65" r="55" fill="rgba(188,214,246,0.18)" stroke="rgba(198,222,255,0.62)" stroke-width="3.5"/>
+    <!-- ビール (琥珀色) -->
+    <circle cx="60" cy="65" r="50" fill="rgba(192,128,12,0.64)"/>
+    <!-- 泡 (上面の白い部分) -->
+    <path d="M22,40 Q34,14 60,10 Q86,14 98,40 Q108,65 98,88 L60,65 L22,88 Q12,65 22,40 Z" fill="rgba(255,255,255,0.76)"/>
+    <!-- 泡の気泡 -->
+    <circle cx="42" cy="44" r="6"  fill="rgba(255,255,255,0.44)"/>
+    <circle cx="66" cy="34" r="5"  fill="rgba(255,255,255,0.38)"/>
+    <circle cx="78" cy="50" r="5"  fill="rgba(255,255,255,0.36)"/>
+    <circle cx="52" cy="56" r="7"  fill="rgba(255,255,255,0.30)"/>
+    <circle cx="72" cy="62" r="4"  fill="rgba(255,255,255,0.28)"/>
+    <!-- ガラスの光沢 -->
+    <path d="M14,44 Q4,65 14,86" stroke="rgba(255,255,255,0.32)" stroke-width="5" fill="none" stroke-linecap="round"/>
+    <circle cx="60" cy="65" r="55" fill="none" stroke="rgba(255,255,255,0.16)" stroke-width="1.5"/>
+  </svg>
+
+  <!-- ウイスキーボトル (斜め俯瞰: 楕円パース) -->
+  <svg class="bg-item" style="width:95px;right:62px;top:10vh;transform:rotate(12deg);opacity:0.46;filter:drop-shadow(0 10px 24px rgba(0,0,0,0.88))"
+       xmlns="http://www.w3.org/2000/svg" viewBox="0 0 88 148">
+    <!-- ボトル本体 (上から見た楕円) -->
+    <ellipse cx="44" cy="106" rx="38" ry="34" fill="rgba(72,38,6,0.78)" stroke="rgba(126,78,18,0.46)" stroke-width="2"/>
+    <!-- 肩部 -->
+    <ellipse cx="44" cy="80"  rx="28" ry="22" fill="rgba(62,32,4,0.84)"/>
+    <!-- ネック -->
+    <ellipse cx="44" cy="58"  rx="16" ry="14" fill="rgba(52,26,3,0.90)"/>
+    <!-- キャップ -->
+    <ellipse cx="44" cy="40"  rx="13" ry="9"  fill="rgba(142,18,8,0.96)"/>
+    <ellipse cx="44" cy="40"  rx="9"  ry="5"  fill="none" stroke="rgba(95,10,4,0.60)" stroke-width="1.5"/>
+    <!-- ラベル -->
+    <ellipse cx="44" cy="110" rx="30" ry="20" fill="rgba(224,194,112,0.18)" stroke="rgba(224,194,88,0.30)" stroke-width="1.2"/>
+    <line x1="18" y1="106" x2="70" y2="106" stroke="rgba(224,194,88,0.26)" stroke-width="1.2"/>
+    <line x1="20" y1="112" x2="68" y2="112" stroke="rgba(224,194,88,0.20)" stroke-width="0.9"/>
+    <line x1="20" y1="118" x2="68" y2="118" stroke="rgba(224,194,88,0.20)" stroke-width="0.9"/>
+    <!-- 光沢 -->
+    <path d="M10,82 Q3,106 10,126" stroke="rgba(255,255,255,0.11)" stroke-width="4" fill="none" stroke-linecap="round"/>
+  </svg>
+
+  <!-- 灰皿 + タバコ (上から: ノッチ付き丸皿) -->
+  <svg class="bg-item" style="width:138px;left:38px;bottom:16vh;transform:rotate(-5deg);opacity:0.47;filter:drop-shadow(0 10px 24px rgba(0,0,0,0.88))"
+       xmlns="http://www.w3.org/2000/svg" viewBox="0 0 130 130">
+    <!-- 外縁 -->
+    <circle cx="65" cy="65" r="60" fill="rgba(60,60,60,0.86)" stroke="rgba(98,98,98,0.46)" stroke-width="2"/>
+    <!-- ノッチ (4方向) -->
+    <rect x="58" y="3"  width="14" height="12" rx="4" fill="rgba(36,36,36,0.92)"/>
+    <rect x="58" y="115" width="14" height="12" rx="4" fill="rgba(36,36,36,0.92)"/>
+    <rect x="3"  y="58" width="12" height="14" rx="4" fill="rgba(36,36,36,0.92)"/>
+    <rect x="115" y="58" width="12" height="14" rx="4" fill="rgba(36,36,36,0.92)"/>
+    <!-- 内側のくぼみ -->
+    <circle cx="65" cy="65" r="45" fill="rgba(34,34,34,0.96)"/>
+    <!-- 灰 -->
+    <ellipse cx="58" cy="70" rx="22" ry="16" fill="rgba(140,138,132,0.46)"/>
+    <!-- タバコ本体 -->
+    <g transform="rotate(35,65,65)">
+      <rect x="8"  y="60" width="114" height="10" rx="5" fill="rgba(224,216,202,0.92)"/>
+      <rect x="8"  y="60" width="20"  height="10" rx="5" fill="rgba(184,114,44,0.96)"/>
+      <!-- 火のついた先端 -->
+      <circle cx="122" cy="65" r="8"  fill="rgba(255,58,6,0.58)"/>
+      <circle cx="122" cy="65" r="4"  fill="rgba(255,170,38,0.82)"/>
+    </g>
+    <!-- 外縁ハイライト -->
+    <circle cx="65" cy="65" r="60" fill="none" stroke="rgba(138,138,138,0.24)" stroke-width="2"/>
+  </svg>
+
+  <!-- チューハイ缶 (上から: プルタブ) -->
+  <svg class="bg-item" style="width:108px;right:48px;bottom:28vh;transform:rotate(22deg);opacity:0.44;filter:drop-shadow(0 10px 24px rgba(0,0,0,0.88))"
+       xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108">
+    <!-- 缶上面 外縁 -->
+    <circle cx="54" cy="54" r="50" fill="rgba(162,34,16,0.76)" stroke="rgba(182,50,24,0.38)" stroke-width="2"/>
+    <!-- 段差 (缶のトポロジー) -->
+    <circle cx="54" cy="54" r="44" fill="rgba(150,30,14,0.82)"/>
+    <!-- 内側リング -->
+    <circle cx="54" cy="54" r="28" fill="rgba(136,26,12,0.88)" stroke="rgba(156,34,16,0.32)" stroke-width="1.5"/>
+    <!-- 開口部 -->
+    <circle cx="54" cy="54" r="18" fill="rgba(72,72,82,0.90)" stroke="rgba(92,92,102,0.54)" stroke-width="2"/>
+    <!-- プルタブ -->
+    <ellipse cx="54" cy="47" rx="10" ry="7" fill="rgba(178,184,198,0.84)"/>
+    <!-- タブのリング -->
+    <path d="M49,43 Q54,35 59,43" stroke="rgba(178,184,198,0.90)" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+    <!-- 光沢 -->
+    <path d="M16,32 Q5,54 16,76" stroke="rgba(255,255,255,0.14)" stroke-width="6" fill="none" stroke-linecap="round"/>
+    <path d="M26,20 Q16,38 24,50" stroke="rgba(255,255,255,0.20)" stroke-width="3" fill="none" stroke-linecap="round"/>
+  </svg>
+
+  <!-- ガムの包み紙 (くしゃくしゃ) -->
+  <svg class="bg-item" style="width:118px;right:78px;top:40vh;transform:rotate(-30deg);opacity:0.37;filter:drop-shadow(0 6px 16px rgba(0,0,0,0.78))"
+       xmlns="http://www.w3.org/2000/svg" viewBox="0 0 118 84">
+    <path d="M8,20 L24,6 L46,14 L70,4 L94,12 L110,24 L106,52 L90,68 L66,74 L40,70 L16,62 L4,44 Z"
+          fill="rgba(176,186,208,0.38)" stroke="rgba(206,216,234,0.44)" stroke-width="1.2"/>
+    <path d="M24,6  L20,62" stroke="rgba(255,255,255,0.20)" stroke-width="0.9" fill="none"/>
+    <path d="M46,14 L42,70" stroke="rgba(255,255,255,0.16)" stroke-width="0.8" fill="none"/>
+    <path d="M70,4  L66,74" stroke="rgba(255,255,255,0.14)" stroke-width="0.8" fill="none"/>
+    <path d="M94,12 L90,68" stroke="rgba(255,255,255,0.12)" stroke-width="0.7" fill="none"/>
+    <path d="M5,32  L109,28" stroke="rgba(255,255,255,0.13)" stroke-width="0.7" fill="none"/>
+    <path d="M6,50  L108,47" stroke="rgba(255,255,255,0.09)" stroke-width="0.6" fill="none"/>
+    <!-- ホイルの光 -->
+    <path d="M30,8  L27,26" stroke="rgba(255,255,255,0.40)" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+    <path d="M60,5  L57,22" stroke="rgba(255,255,255,0.30)" stroke-width="1.4" fill="none" stroke-linecap="round"/>
+  </svg>
+
+  <!-- ショットグラス (上から: 厚いリム・テキーラ) -->
+  <svg class="bg-item" style="width:95px;left:68px;top:58vh;transform:rotate(14deg);opacity:0.50;filter:drop-shadow(0 9px 20px rgba(0,0,0,0.88))"
+       xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">
+    <!-- 外リム (厚い) -->
+    <circle cx="48" cy="48" r="46" fill="rgba(190,212,244,0.22)" stroke="rgba(194,218,255,0.60)" stroke-width="5"/>
+    <!-- ガラス壁 -->
+    <circle cx="48" cy="48" r="37" fill="rgba(182,206,238,0.16)" stroke="rgba(188,212,248,0.42)" stroke-width="2"/>
+    <!-- テキーラ液面 -->
+    <circle cx="48" cy="48" r="30" fill="rgba(202,172,42,0.58)"/>
+    <!-- 液面の光沢輪 -->
+    <circle cx="48" cy="48" r="30" fill="none" stroke="rgba(228,198,78,0.30)" stroke-width="2.5"/>
+    <!-- 光沢 -->
+    <path d="M22,30 Q13,48 22,66" stroke="rgba(255,255,255,0.40)" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+    <path d="M12,26 Q3,48 12,70"  stroke="rgba(255,255,255,0.22)" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+  </svg>
+
+  <!-- ハイボール (上から: 氷・ストロー) -->
+  <svg class="bg-item" style="width:128px;right:36px;top:62vh;transform:rotate(-10deg);opacity:0.46;filter:drop-shadow(0 10px 24px rgba(0,0,0,0.88))"
+       xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+    <!-- ガラスリム -->
+    <circle cx="64" cy="64" r="58" fill="rgba(190,216,248,0.18)" stroke="rgba(196,220,255,0.56)" stroke-width="3.5"/>
+    <!-- ソーダ/液面 -->
+    <circle cx="64" cy="64" r="53" fill="rgba(212,232,255,0.24)"/>
+    <!-- 氷 (角氷 複数) -->
+    <rect x="28" y="28" width="30" height="26" rx="6" fill="rgba(202,228,255,0.64)" stroke="rgba(212,240,255,0.50)" stroke-width="1.5"/>
+    <rect x="62" y="32" width="26" height="28" rx="6" fill="rgba(198,226,255,0.60)" stroke="rgba(212,240,255,0.48)" stroke-width="1.5"/>
+    <rect x="30" y="58" width="28" height="24" rx="6" fill="rgba(204,228,255,0.58)" stroke="rgba(212,240,255,0.46)" stroke-width="1.5"/>
+    <rect x="62" y="62" width="24" height="26" rx="6" fill="rgba(200,226,255,0.62)" stroke="rgba(212,240,255,0.50)" stroke-width="1.5"/>
+    <!-- ストロー (斜め) -->
+    <rect x="84" y="18" width="8" height="60" rx="4" fill="rgba(255,65,65,0.70)" transform="rotate(-18,84,18)"/>
+    <!-- 結露の雫 -->
+    <circle cx="9"  cy="62" r="2.5" fill="rgba(194,220,255,0.44)"/>
+    <circle cx="11" cy="50" r="2"   fill="rgba(194,220,255,0.36)"/>
+    <circle cx="116" cy="68" r="2"  fill="rgba(194,220,255,0.40)"/>
+    <circle cx="118" cy="56" r="1.8" fill="rgba(194,220,255,0.34)"/>
+    <!-- ガラス光沢 -->
+    <path d="M16,38 Q5,64 16,90" stroke="rgba(255,255,255,0.30)" stroke-width="5" fill="none" stroke-linecap="round"/>
+  </svg>
+
+  <!-- ライター (上から) -->
+  <svg class="bg-item" style="width:72px;left:22px;top:9vh;transform:rotate(20deg);opacity:0.42;filter:drop-shadow(0 8px 18px rgba(0,0,0,0.84))"
+       xmlns="http://www.w3.org/2000/svg" viewBox="0 0 58 90">
+    <!-- 本体 -->
+    <rect x="5" y="20" width="48" height="66" rx="10" fill="rgba(202,22,22,0.74)" stroke="rgba(226,32,28,0.42)" stroke-width="2"/>
+    <!-- グリップ溝 -->
+    <line x1="5"  y1="38" x2="53" y2="38" stroke="rgba(0,0,0,0.22)" stroke-width="1.2"/>
+    <line x1="5"  y1="46" x2="53" y2="46" stroke="rgba(0,0,0,0.22)" stroke-width="1.2"/>
+    <line x1="5"  y1="54" x2="53" y2="54" stroke="rgba(0,0,0,0.22)" stroke-width="1.2"/>
+    <line x1="5"  y1="62" x2="53" y2="62" stroke="rgba(0,0,0,0.22)" stroke-width="1.2"/>
+    <!-- 上部 (フリント部) -->
+    <rect x="12" y="6" width="34" height="17" rx="5" fill="rgba(158,18,16,0.88)"/>
+    <!-- フリントホイール -->
+    <circle cx="29" cy="14" r="9"  fill="rgba(128,128,138,0.72)" stroke="rgba(158,158,168,0.58)" stroke-width="1.5"/>
+    <line x1="29" y1="5"  x2="29" y2="23" stroke="rgba(96,96,106,0.48)"  stroke-width="1.2"/>
+    <line x1="20" y1="14" x2="38" y2="14" stroke="rgba(96,96,106,0.48)"  stroke-width="1.2"/>
+    <line x1="22.5" y1="7.5"  x2="35.5" y2="20.5" stroke="rgba(96,96,106,0.35)" stroke-width="0.9"/>
+    <line x1="22.5" y1="20.5" x2="35.5" y2="7.5"  stroke="rgba(96,96,106,0.35)" stroke-width="0.9"/>
+    <!-- 本体光沢 -->
+    <rect x="8" y="24" width="7" height="58" rx="3.5" fill="rgba(255,255,255,0.16)"/>
+  </svg>
+
+</div>
+
+<!-- ===== SETUP ===== -->
+<div class="screen active" id="screen-setup">
+  <div class="title">🎲 五抜き</div>
+  <div class="subtitle">飲み会サイコロゲーム</div>
+
+  <div class="card">
+    <div class="card-label">サイコロの数</div>
+    <div class="slider-row">
+      <input type="range" id="dice-slider" min="3" max="10" value="5"
+             oninput="G.numDice=+this.value; document.getElementById('dice-val').textContent=this.value">
+      <div class="slider-val" id="dice-val">5</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-label">プレイヤー数</div>
+    <div class="pcount-row" id="pcount-row"></div>
+    <div class="name-inputs" id="name-inputs"></div>
+  </div>
+
+  <div class="card">
+    <div class="toggle-row">
+      <div class="toggle-text">
+        <strong>全抜きボーナス</strong>
+        <small>全抜き1人ごとにテキーラ量が2倍</small>
+      </div>
+      <label class="toggle">
+        <input type="checkbox" id="zennuki-toggle" checked>
+        <span class="toggle-slider"></span>
+      </label>
+    </div>
+  </div>
+
+  <div class="spacer"></div>
+  <button class="btn btn-gold" onclick="startGame()">ゲーム開始！</button>
+</div>
+
+<!-- ===== GAME ===== -->
+<div class="screen" id="screen-game">
+  <div class="player-banner">
+    <div class="banner-name" id="g-name">Player</div>
+    <div class="banner-sub"  id="g-sub">のターン</div>
+  </div>
+
+  <div class="stats-row">
+    <div class="stat-box"><div class="stat-val" id="g-remaining">-</div><div class="stat-lbl">残りダイス</div></div>
+    <div class="stat-box"><div class="stat-val" id="g-removed">0</div><div class="stat-lbl">抜いた数</div></div>
+    <div class="stat-box"><div class="stat-val" id="g-rolls">0</div><div class="stat-lbl">ロール数</div></div>
+  </div>
+
+  <div class="dice-area" id="g-dice">
+    <div class="empty-state">ボタンを押してロール！</div>
+  </div>
+
+  <div class="hint-bar neutral" id="g-hint">ロールボタンを押してスタート</div>
+
+  <button class="btn btn-gold"   id="btn-roll"    onclick="rollDice()">🎲 ロール！</button>
+  <button class="btn btn-purple" id="btn-reroll"  onclick="rollDice()" style="display:none">🔄 残りをロール</button>
+  <button class="btn btn-red"    id="btn-endturn" onclick="endTurn()"  style="display:none">⏭ ターン終了</button>
+</div>
+
+<!-- ===== RESULTS ===== -->
+<!-- 全抜きオーバーレイ -->
+<div id="zennuki-overlay">
+  <div id="zen-confetti"></div>
+  <div class="zen-title">全抜き！！</div>
+  <div class="zen-emoji">🎲🔥🎲</div>
+  <div class="zen-name" id="zen-name"></div>
+  <div class="zen-sub">すべてのダイスを抜いた！</div>
+</div>
+
+<div class="screen" id="screen-results">
+  <div class="title">🏆 結果</div>
+  <div class="subtitle" id="r-info"></div>
+  <ul class="score-list" id="r-scores"></ul>
+  <div class="penalty-card">
+    <div class="pen-loser"   id="r-loser"></div>
+    <div class="pen-shots"   id="r-shots"></div>
+    <div class="pen-unit">杯のテキーラ 🥃</div>
+    <div class="pen-formula" id="r-formula"></div>
+  </div>
+  <div class="spacer"></div>
+  <button class="btn btn-gold"  onclick="playAgain()">もう一回！</button>
+  <button class="btn btn-ghost" onclick="goSetup()" style="margin-top:6px">セットアップへ戻る</button>
+</div>
+
+<!-- ===== SUDDEN DEATH ===== -->
+<div class="screen" id="screen-sd">
+  <div class="title" style="font-size:2rem;margin-bottom:2px">⚡ サドンデス</div>
+  <div class="subtitle" id="sd-sub">同点決戦！</div>
+
+  <div class="player-banner"
+       style="background:linear-gradient(135deg,rgba(214,48,49,0.22),rgba(225,112,85,0.08));border-color:rgba(214,48,49,0.35)">
+    <div class="banner-name" id="sd-name" style="color:#e17055">—</div>
+    <div class="banner-sub">の番</div>
+  </div>
+
+  <div class="dice-area" id="sd-dice">
+    <div class="empty-state">ロールしてください</div>
+  </div>
+
+  <div class="hint-bar neutral" id="sd-hint">ダイスをロールしてください</div>
+
+  <ul class="score-list" id="sd-scores"></ul>
+
+  <div class="spacer"></div>
+  <button class="btn btn-red"    id="sd-btn-roll" onclick="sdRoll()">🎲 ロール！</button>
+  <button class="btn btn-purple" id="sd-btn-next" onclick="sdNext()" style="display:none">次のプレイヤー ▶</button>
+  <button class="btn btn-green"  id="sd-btn-done" onclick="sdFinish()" style="display:none">結果を見る ▶</button>
+</div>
+
+<script>
+// ========== STATE ==========
+const G = {
+  numDice: 5, numPlayers: 3, names: [], zennukiRule: true,
+  playerIdx: 0,
+  dice: [],        // {id, val, sel, gone}
+  rollCount: 0, removedCount: 0,
+  phase: 'initial', // initial | rolled | done
+  gotCombo: false,  // このロールでコンボが1つでも取れたか
+  scores: [],      // {name, score, zennuki}
+  zennukiCount: 0,
+  sd: null,        // sudden death state
+};
+
+// ========== SETUP ==========
+(function init() {
+  const row = document.getElementById('pcount-row');
+  for (let n = 2; n <= 8; n++) {
+    const b = document.createElement('button');
+    b.className = 'pcount-btn' + (n === G.numPlayers ? ' sel' : '');
+    b.textContent = n;
+    b.dataset.n = n;
+    b.onclick = () => {
+      G.numPlayers = n;
+      document.querySelectorAll('.pcount-btn').forEach(x => x.classList.toggle('sel', +x.dataset.n === n));
+      renderNameInputs();
+    };
+    row.appendChild(b);
+  }
+  renderNameInputs();
+})();
+
+function renderNameInputs() {
+  const c = document.getElementById('name-inputs');
+  const prev = Array.from(c.querySelectorAll('input')).map(i => i.value);
+  c.innerHTML = '';
+  for (let i = 0; i < G.numPlayers; i++) {
+    const inp = document.createElement('input');
+    inp.type = 'text'; inp.className = 'name-input';
+    inp.placeholder = `プレイヤー ${i + 1}`;
+    inp.value = prev[i] || ''; inp.maxLength = 12;
+    c.appendChild(inp);
+  }
+}
+
+function startGame() {
+  const inputs = document.querySelectorAll('#name-inputs .name-input');
+  G.names = Array.from(inputs).map((el, i) => el.value.trim() || `P${i+1}`);
+  G.zennukiRule = document.getElementById('zennuki-toggle').checked;
+  G.scores = []; G.zennukiCount = 0; G.playerIdx = 0;
+  showScreen('game');
+  initTurn();
+}
+
+// ========== TURN ==========
+function initTurn() {
+  G.dice = []; G.rollCount = 0; G.removedCount = 0; G.phase = 'initial';
+  document.getElementById('g-name').textContent = G.names[G.playerIdx];
+  document.getElementById('g-sub').textContent  = `${G.playerIdx+1} / ${G.names.length} 人目`;
+  updateStats(); renderDice(); setHint('neutral','ロールボタンを押してスタート！'); updateBtns();
+}
+
+function rollDice() {
+  const area = document.getElementById('g-dice');
+  const bowlW = area.offsetWidth  || 310;
+  const bowlH = area.offsetHeight || 310;
+  const placed = [];
+
+  if (G.phase === 'initial') {
+    G.dice = Array.from({length: G.numDice}, (_, i) => {
+      const pos = randomDiePos(bowlW, bowlH, placed);
+      placed.push(pos);
+      return {id: i, val: d6(), sel: false, gone: false, x: pos.x, y: pos.y};
+    });
+  } else {
+    G.dice.forEach(d => {
+      if (d.gone) return;
+      d.val = d6(); d.sel = false;
+      const pos = randomDiePos(bowlW, bowlH, placed);
+      placed.push(pos);
+      d.x = pos.x; d.y = pos.y;
+    });
+  }
+  G.rollCount++;
+  G.phase = 'rolled';
+  G.gotCombo = false;
+  sfx.roll();
+  setHint('neutral', '転がり中...');
+  updateStats();
+  updateBtns();
+  renderDice(true);
+}
+
+function endTurn() {
+  const rem = G.dice.filter(d => !d.gone);
+  const score = rem.reduce((a,d) => a+d.val, 0);
+  const zennuki = rem.length === 0;
+  G.scores.push({name: G.names[G.playerIdx], score, zennuki});
+  if (zennuki && G.zennukiRule) G.zennukiCount++;
+  G.playerIdx++;
+  if (G.playerIdx >= G.names.length) showResults();
+  else initTurn();
+}
+
+// ========== DICE RENDER (top-down, bowl view) ==========
+// 3×3 pip grid: 1=pip, 0=empty
+const PIPS = {
+  1: [0,0,0, 0,1,0, 0,0,0],
+  2: [0,0,1, 0,0,0, 1,0,0],
+  3: [0,0,1, 0,1,0, 1,0,0],
+  4: [1,0,1, 0,0,0, 1,0,1],
+  5: [1,0,1, 0,1,0, 1,0,1],
+  6: [1,0,1, 1,0,1, 1,0,1],
+};
+
+// 上面の値に対する全6面の目の値（対面の和=7）
+const FACE_VALS = {
+  1: { top:1, bottom:6, front:2, back:5, right:3, left:4 },
+  2: { top:2, bottom:5, front:3, back:4, right:1, left:6 },
+  3: { top:3, bottom:4, front:2, back:5, right:1, left:6 },
+  4: { top:4, bottom:3, front:2, back:5, right:6, left:1 },
+  5: { top:5, bottom:2, front:3, back:4, right:1, left:6 },
+  6: { top:6, bottom:1, front:2, back:5, right:4, left:3 },
+};
+
+function makeDie3D(val) {
+  const fv = FACE_VALS[val];
+  const cube = document.createElement('div');
+  cube.className = 'die-3d';
+
+  ['top', 'bottom', 'front', 'back', 'right', 'left'].forEach(side => {
+    const f = document.createElement('div');
+    f.className = `die-face die-face-${side}`;
+    PIPS[fv[side]].forEach(on => {
+      const p = document.createElement('div');
+      p.className = 'pip' + (on ? '' : ' off');
+      f.appendChild(p);
+    });
+    cube.appendChild(f);
+  });
+
+  return cube;
+}
+
+function renderDice(anim = false) {
+  const area = document.getElementById('g-dice');
+  if (G.phase === 'initial') {
+    area.innerHTML = '<div class="empty-state">ボタンを押してロール！</div>';
+    return;
+  }
+  const visible = G.dice.filter(d => !d.gone);
+  if (!visible.length) {
+    area.innerHTML = '<div class="empty-state success" style="color:#00b894;font-size:1.3rem">🎉 全抜き！</div>';
+    return;
+  }
+
+  const bowlW = area.offsetWidth  || 310;
+  const bowlH = area.offsetHeight || 310;
+  area.innerHTML = '';
+
+  const promises = visible.map((d, i) => {
+    const wrap = document.createElement('div');
+    wrap.className = 'die-wrap' + (d.sel ? ' selected' : '');
+    wrap.dataset.id = d.id;
+    wrap.style.left = d.x + 'px';
+    wrap.style.top  = d.y + 'px';
+    wrap.appendChild(makeDie3D(d.val));
+    area.appendChild(wrap);
+
+    if (anim) {
+      const dx = (d.x + 28) - bowlW / 2;
+      const dy = (d.y + 28) - bowlH / 2;
+      return launchDie(wrap, dx, dy, i);
+    }
+    return null;
+  });
+
+  if (anim) {
+    Promise.all(promises).then(() => autoRemoveLoop());
+  }
+}
+
+// ダイスをランダム座標に配置（重なり回避あり）
+function randomDiePos(bowlW, bowlH, placed) {
+  const cx = bowlW / 2, cy = bowlH / 2;
+  const maxR = Math.min(cx, cy) * 0.76 - 28;
+  const minDist = 54;
+  for (let t = 0; t < 20; t++) {
+    const a = Math.random() * Math.PI * 2;
+    const r = Math.sqrt(Math.random()) * maxR;
+    const dcx = cx + r * Math.cos(a);
+    const dcy = cy + r * Math.sin(a);
+    const ok = placed.every(p => {
+      const ddx = (p.x + 28) - dcx, ddy = (p.y + 28) - dcy;
+      return Math.sqrt(ddx*ddx + ddy*ddy) >= minDist;
+    });
+    if (ok) return {x: Math.round(dcx - 28), y: Math.round(dcy - 28)};
+  }
+  const a = Math.random() * Math.PI * 2, r = Math.sqrt(Math.random()) * maxR;
+  return {x: Math.round(cx + r * Math.cos(a) - 28), y: Math.round(cy + r * Math.sin(a) - 28)};
+}
+
+// 集計用グリッド座標を計算
+function neatDiePositions(count, bowlW, bowlH) {
+  if (!count) return [];
+  const die = 56, gap = 6, step = die + gap;
+  const cols = count <= 3 ? count : count <= 6 ? Math.ceil(count / 2) : Math.ceil(Math.sqrt(count));
+  const rows = Math.ceil(count / cols);
+  const ox = Math.round((bowlW - (cols * step - gap)) / 2);
+  const oy = Math.round((bowlH - (rows * step - gap)) / 2);
+  return Array.from({length: count}, (_, i) => ({
+    x: ox + (i % cols) * step,
+    y: oy + Math.floor(i / cols) * step
+  }));
+}
+
+// 既存DOM要素をWAAPIでスライド整列
+function arrangeDice(dice, area) {
+  dice.forEach((d, i) => {
+    const el = area.querySelector(`.die-wrap[data-id="${d.id}"]`);
+    if (!el) return;
+    const fromL = parseFloat(el.style.left) || 0;
+    const fromT = parseFloat(el.style.top)  || 0;
+    const dX = d.x - fromL, dY = d.y - fromT;
+    if (Math.abs(dX) < 1 && Math.abs(dY) < 1) return;
+    el.style.left = d.x + 'px';
+    el.style.top  = d.y + 'px';
+    el.animate(
+      [{transform: `translate(${-dX}px,${-dY}px)`}, {transform: 'translate(0,0)'}],
+      {duration: 380, delay: i * 35, easing: 'cubic-bezier(0.22,1,0.36,1)', fill: 'forwards'}
+    );
+  });
+}
+
+function launchDie(wrap, dx, dy, index) {
+  // 上から俯瞰: 近い（大きい）から縮みながら落下して着地
+  const startScale = 2.05 + Math.random() * 0.55;
+  const sx = (Math.random() - 0.5) * 54;
+  const sy = -26 - Math.random() * 36;
+
+  // 3D回転軸: ランダム方向（縦・横・斜め）
+  const tiltMag = 55 + Math.random() * 70;
+  const tiltDir = Math.random() * Math.PI * 2;
+  const tX0 = (tiltMag * Math.cos(tiltDir)).toFixed(0);
+  const tY0 = (tiltMag * Math.sin(tiltDir)).toFixed(0);
+  // 45%地点: まだしっかりタンブル中
+  const tX1 = (tX0 * 0.55 + (Math.random() - 0.5) * 32).toFixed(0);
+  const tY1 = (tY0 * 0.55 + (Math.random() - 0.5) * 32).toFixed(0);
+  // 67%地点: 着地に向けて傾きが落ち着く
+  const tX2 = (tX0 * 0.12 + (Math.random() - 0.5) * 14).toFixed(0);
+  const tY2 = (tY0 * 0.12 + (Math.random() - 0.5) * 14).toFixed(0);
+
+  const spinDir    = Math.random() < 0.5 ? -1 : 1;
+  const startAngle = Math.random() * 360;
+  const extraSpin  = spinDir * (560 + Math.random() * 700);  // 1.5〜3.4回転
+  const endAngle   = startAngle + extraSpin;
+
+  const delay = index * 62 + Math.random() * 42;   // ダイスを1つずつ投げ込む間隔
+  const dur   = 920 + Math.random() * 230;          // 920〜1150ms
+  const a = (f) => (startAngle + extraSpin * f).toFixed(0);
+
+  // ① 外側 wrap: 移動 + スケール（遠近感）
+  const outerAnim = wrap.animate([
+    { transform: `translate(${sx.toFixed(1)}px,${sy.toFixed(1)}px) scale(${startScale.toFixed(2)})`, opacity: 0.88, easing: 'cubic-bezier(0.14,0,0.40,1)' },
+    { transform: `translate(${(sx*0.30).toFixed(1)}px,${(sy*0.30).toFixed(1)}px) scale(1.35)`,       opacity: 1,    offset: 0.44, easing: 'cubic-bezier(0.40,0,0.70,1)' },
+    { transform: `translate(${(sx*0.06).toFixed(1)}px,5px) scale(1.10)`,                             offset: 0.66, easing: 'cubic-bezier(0.56,0,0.82,1)' },
+    { transform: `translate(0px,8px) scale(1.13,0.72)`,                                              offset: 0.78, easing: 'cubic-bezier(0.08,0.92,0.28,1)' },
+    { transform: `translate(0px,-12px) scale(1.05)`,                                                 offset: 0.88, easing: 'ease-out' },
+    { transform: `translate(0px,3px) scale(0.98)`,                                                   offset: 0.95 },
+    { transform: `translate(0px,0px) scale(1)`,                                                      opacity: 1 },
+  ], { duration: dur, delay, fill: 'forwards' });
+
+  // ② 内側 .die-3d: 3D回転（65%まで激しくタンブル → 着地で平らに）
+  const P = 160;
+  wrap.querySelector('.die-3d').animate([
+    { transform: `perspective(${P}px) rotateX(${tX0}deg) rotateY(${tY0}deg) rotate(${startAngle.toFixed(0)}deg)`, easing: 'cubic-bezier(0.14,0,0.40,1)' },
+    { transform: `perspective(${P}px) rotateX(${tX1}deg) rotateY(${tY1}deg) rotate(${a(0.46)}deg)`,               offset: 0.44, easing: 'cubic-bezier(0.40,0,0.70,1)' },
+    { transform: `perspective(${P}px) rotateX(${tX2}deg) rotateY(${tY2}deg) rotate(${a(0.80)}deg)`,               offset: 0.67, easing: 'cubic-bezier(0.56,0,0.82,1)' },
+    { transform: `perspective(${P}px) rotateX(0deg) rotateY(0deg) rotate(${a(0.91)}deg)`,                         offset: 0.78, easing: 'ease-out' },
+    { transform: `perspective(${P}px) rotateX(0deg) rotateY(0deg) rotate(${a(0.97)}deg)`,                         offset: 0.88 },
+    { transform: `perspective(${P}px) rotateX(0deg) rotateY(0deg) rotate(${a(0.998)}deg)`,                        offset: 0.95 },
+    { transform: `perspective(${P}px) rotateX(0deg) rotateY(0deg) rotate(${endAngle.toFixed(0)}deg)` },
+  ], { duration: dur, delay, fill: 'forwards' });
+
+  return outerAnim.finished;
+}
+
+function updateStats() {
+  const rem = G.phase === 'initial' ? G.numDice : G.dice.filter(d => !d.gone).length;
+  document.getElementById('g-remaining').textContent = rem;
+  document.getElementById('g-removed').textContent   = G.removedCount;
+  document.getElementById('g-rolls').textContent     = G.rollCount;
+}
+
+function setHint(type, msg) {
+  const el = document.getElementById('g-hint');
+  el.className = `hint-bar ${type}`;
+  el.textContent = msg;
+}
+
+function updateBtns() {
+  const btnRoll   = document.getElementById('btn-roll');
+  const btnReroll = document.getElementById('btn-reroll');
+  const btnEnd    = document.getElementById('btn-endturn');
+  const hasRem = G.dice.filter(d => !d.gone).length > 0;
+
+  if (G.phase === 'initial') {
+    show(btnRoll, true);  show(btnReroll, false); show(btnEnd, false);
+  } else if (G.phase === 'rolled') {
+    // Auto-removing: hide all buttons
+    show(btnRoll, false); show(btnReroll, false); show(btnEnd, false);
+  } else { // done
+    show(btnRoll, false);
+    show(btnReroll, hasRem && G.gotCombo);
+    show(btnEnd, true);
+  }
+}
+
+function show(el, visible) { el.style.display = visible ? 'block' : 'none'; }
+
+// ========== AUTO-REMOVE ==========
+function findBestCombo(dice) {
+  // Return largest subset of dice summing to 5 (most dice wins)
+  const n = dice.length;
+  let best = null, bestSize = 0;
+  for (let mask = 1; mask < (1 << n); mask++) {
+    let sum = 0, size = 0;
+    for (let i = 0; i < n; i++) if (mask >> i & 1) { sum += dice[i].val; size++; }
+    if (sum === 5 && size > bestSize) { bestSize = size; best = mask; }
+  }
+  if (best === null) return null;
+  return dice.filter((_, i) => best >> i & 1);
+}
+
+function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+async function autoRemoveLoop() {
+  while (true) {
+    const remaining = G.dice.filter(d => !d.gone);
+    const combo = findBestCombo(remaining);
+    if (!combo) break;
+
+    G.gotCombo = true;
+    // Highlight combo
+    combo.forEach(d => { d.sel = true; });
+    renderDice(false);
+    const vals = combo.map(d => d.val).sort((a,b) => b-a).join(' + ');
+    setHint('ok', `${combo.length}個で5！　${vals} = 5`);
+    await sleep(480);
+
+    // Animate removal
+    sfx.pop();
+    combo.forEach(d => {
+      const el = document.querySelector(`.die-wrap[data-id="${d.id}"]`);
+      if (el) el.classList.add('removing');
+      d.sel = false;
+    });
+    await sleep(340);
+
+    combo.forEach(d => { d.gone = true; G.removedCount++; });
+    updateStats();
+
+    const still = G.dice.filter(d => !d.gone);
+    if (!still.length) {
+      G.phase = 'done';
+      renderDice(false);
+      await sleep(100);
+      showZennukiOverlay(G.names[G.playerIdx]);
+      updateBtns();
+      return;
+    }
+    renderDice(false);
+    await sleep(180);
+  }
+
+  // No more combos — 集計のため残りダイスを整列
+  const area = document.getElementById('g-dice');
+  const bowlW = area.offsetWidth  || 310;
+  const bowlH = area.offsetHeight || 310;
+  const rem = G.dice.filter(d => !d.gone);
+  const neat = neatDiePositions(rem.length, bowlW, bowlH);
+  rem.forEach((d, i) => { d.x = neat[i].x; d.y = neat[i].y; });
+  arrangeDice(rem, area);
+  await sleep(440);  // 整列アニメ待ち
+
+  G.phase = 'done';
+  const sc = rem.reduce((a, d) => a + d.val, 0);
+  sfx.settle();
+  setHint('warn', `5が作れません。スコア確定: ${sc}`);
+  updateBtns();
+}
+
+// ========== 全抜き OVERLAY ==========
+function showZennukiOverlay(playerName) {
+  sfx.zennuki();
+  const ov = document.getElementById('zennuki-overlay');
+  document.getElementById('zen-name').textContent = playerName;
+
+  // Confetti
+  const cc = document.getElementById('zen-confetti');
+  cc.innerHTML = '';
+  const colors = ['#ffd700','#ff8c00','#e17055','#a29bfe','#00b894','#fd79a8','#74b9ff'];
+  for (let i = 0; i < 70; i++) {
+    const p = document.createElement('div');
+    p.className = 'confetti';
+    p.style.cssText = `
+      left:${Math.random()*100}vw; top:0;
+      width:${6 + Math.random()*8}px; height:${6 + Math.random()*8}px;
+      background:${colors[i % colors.length]};
+      animation-duration:${1.4 + Math.random()*1.8}s;
+      animation-delay:${Math.random()*0.6}s;
+    `;
+    cc.appendChild(p);
+  }
+
+  ov.classList.add('show');
+  setTimeout(() => {
+    ov.classList.remove('show');
+    cc.innerHTML = '';
+    setHint('ok', '🎉 全抜き達成！全部のダイスを抜いた！');
+  }, 2800);
+}
+
+// ========== SOUND EFFECTS ==========
+let _actx = null;
+function actx() {
+  if (!_actx) _actx = new (window.AudioContext || window.webkitAudioContext)();
+  if (_actx.state === 'suspended') _actx.resume();
+  return _actx;
+}
+
+const sfx = {
+  roll() {
+    try {
+      const ctx = actx(), t = ctx.currentTime;
+      const sr = ctx.sampleRate;
+      const numDice = Math.max(1, G.dice.filter(d => !d.gone).length);
+      const totalDur = 0.85 + Math.min(numDice, 8) * 0.04; // 多いほど長め
+
+      const bufLen = Math.ceil(sr * (totalDur + 0.15));
+      const data = new Float32Array(bufLen);
+
+      // サイコロ1個ずつ独自の転がりパターンを持つ
+      const diceCount = Math.min(numDice, 8);
+      for (let d = 0; d < diceCount; d++) {
+        // 各サイコロはランダムなスタートオフセット
+        let pos = Math.random() * 0.06;
+        while (pos < totalDur) {
+          const progress = pos / totalDur;
+          // 二乗カーブで減速：最初20ms間隔→最後180ms
+          const interval = 0.020 + Math.pow(progress, 1.8) * 0.16 + Math.random() * 0.018;
+          pos += interval;
+          if (pos >= totalDur) break;
+
+          // 衝撃の強さ：序盤強く、終盤弱く
+          const vol = Math.pow(1 - progress, 0.45) * (0.5 + Math.random() * 0.5);
+          const sampleStart = Math.floor(pos * sr);
+
+          // ── 衝撃波形：ノイズ + 共鳴トーン ──
+          // 木製/プラスチックの「カタッ」音
+          const impactMs = 4 + Math.random() * 9;        // 4〜13ms
+          const impactLen = Math.floor(sr * impactMs / 1000);
+          const resonHz = 1000 + Math.random() * 2500;   // 共鳴周波数 1〜3.5 kHz
+          const decayRate = impactLen * 0.22;
+
+          for (let i = 0; i < impactLen; i++) {
+            const idx = sampleStart + i;
+            if (idx >= bufLen) break;
+            const env = Math.exp(-i / decayRate);
+            const noise = (Math.random() * 2 - 1) * 0.75;
+            const ring  = Math.sin(2 * Math.PI * resonHz * i / sr) * 0.35;
+            data[idx] += (noise + ring) * env * vol;
+          }
+        }
+      }
+
+      // バッファ作成
+      const buf = ctx.createBuffer(1, bufLen, sr);
+      buf.getChannelData(0).set(data);
+      const src = ctx.createBufferSource();
+      src.buffer = buf;
+
+      // バンドパスで「カタカタ」らしい帯域に絞る（500Hz〜5kHz）
+      const bpf = ctx.createBiquadFilter();
+      bpf.type = 'bandpass';
+      bpf.frequency.value = 2200;
+      bpf.Q.value = 0.5;
+
+      // 全体ゲイン：転がり開始のアタックを少し立ち上げる
+      const gain = ctx.createGain();
+      gain.gain.setValueAtTime(0.0,  t);
+      gain.gain.linearRampToValueAtTime(0.85, t + 0.03);
+      gain.gain.setValueAtTime(0.85, t + totalDur * 0.65);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + totalDur + 0.08);
+
+      src.connect(bpf);
+      bpf.connect(gain);
+      gain.connect(ctx.destination);
+      src.start(t);
+    } catch(e) {}
+  },
+
+  pop() {
+    try {
+      const ctx = actx(), t = ctx.currentTime;
+      // Ascending chirp × number of dice feel
+      [0, 0.04].forEach(offset => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(280 + offset*1000, t + offset);
+        osc.frequency.exponentialRampToValueAtTime(1400, t + offset + 0.13);
+        gain.gain.setValueAtTime(0.35, t + offset);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + offset + 0.18);
+        osc.connect(gain); gain.connect(ctx.destination);
+        osc.start(t + offset); osc.stop(t + offset + 0.18);
+      });
+    } catch(e) {}
+  },
+
+  settle() {
+    try {
+      const ctx = actx(), t = ctx.currentTime;
+      // Gentle descending "thud"
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(300, t);
+      osc.frequency.exponentialRampToValueAtTime(120, t + 0.25);
+      gain.gain.setValueAtTime(0.3, t);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.28);
+      osc.connect(gain); gain.connect(ctx.destination);
+      osc.start(t); osc.stop(t + 0.3);
+    } catch(e) {}
+  },
+
+  zennuki() {
+    try {
+      const ctx = actx(), t = ctx.currentTime;
+      // Triumphant fanfare: C-E-G-C-E-C (ascending then flourish)
+      const notes = [523, 659, 784, 1047, 1319, 1047, 1319];
+      const times = [0,   0.10, 0.20, 0.32, 0.44, 0.54, 0.62];
+      notes.forEach((freq, i) => {
+        ['sine','triangle'].forEach((type, ti) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = type;
+          osc.frequency.value = freq;
+          const s = t + times[i];
+          const vol = ti === 0 ? 0.28 : 0.12;
+          const dur = i < 5 ? 0.18 : 0.45;
+          gain.gain.setValueAtTime(vol, s);
+          gain.gain.exponentialRampToValueAtTime(0.001, s + dur);
+          osc.connect(gain); gain.connect(ctx.destination);
+          osc.start(s); osc.stop(s + dur);
+        });
+      });
+    } catch(e) {}
+  },
+
+  loser() {
+    try {
+      const ctx = actx(), t = ctx.currentTime;
+      // Wah-wah descending trombone
+      [380, 300, 240, 190].forEach((freq, i) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sawtooth';
+        const s = t + i * 0.20;
+        osc.frequency.setValueAtTime(freq * 1.35, s);
+        osc.frequency.exponentialRampToValueAtTime(freq, s + 0.18);
+        gain.gain.setValueAtTime(0.0, s);
+        gain.gain.linearRampToValueAtTime(0.22, s + 0.03);
+        gain.gain.exponentialRampToValueAtTime(0.001, s + 0.38);
+        osc.connect(gain); gain.connect(ctx.destination);
+        osc.start(s); osc.stop(s + 0.38);
+      });
+    } catch(e) {}
+  },
+};
+
+// ========== SUDDEN DEATH ==========
+function startSuddenDeath(playerIndices) {
+  const isRerun = G.sd !== null;
+  G.sd = { players: playerIndices, rolls: new Array(playerIndices.length).fill(null), current: 0 };
+  document.getElementById('sd-sub').textContent =
+    isRerun ? 'さらに同点！再決戦！' : `${playerIndices.length}人の同点決戦！`;
+  showScreen('sd');
+  sdUpdateScreen();
+}
+
+function sdUpdateScreen() {
+  const { players, current } = G.sd;
+  document.getElementById('sd-name').textContent = G.names[players[current]];
+  document.getElementById('sd-dice').innerHTML =
+    '<div class="empty-state">ロールしてください</div>';
+  sdRenderScores();
+  sdSetHint('neutral', `${G.names[players[current]]} さんのターン`);
+  show(document.getElementById('sd-btn-roll'), true);
+  show(document.getElementById('sd-btn-next'), false);
+  show(document.getElementById('sd-btn-done'), false);
+}
+
+function sdRenderScores() {
+  const { players, rolls } = G.sd;
+  const filledRolls = rolls.filter(r => r !== null);
+  const maxRoll = filledRolls.length ? Math.max(...filledRolls) : -1;
+  const list = document.getElementById('sd-scores');
+  list.innerHTML = '';
+  players.forEach((pi, i) => {
+    const li = document.createElement('li');
+    const hasRolled = rolls[i] !== null;
+    const isMax = hasRolled && rolls[i] === maxRoll && filledRolls.length > 0;
+    const isCurrent = i === G.sd.current;
+    li.className = 'score-item' + (isMax ? ' loser' : '');
+    li.style.opacity = hasRolled || isCurrent ? '1' : '0.45';
+    li.innerHTML = `
+      <span class="score-rank">${isCurrent && !hasRolled ? '▶' : hasRolled ? (isMax ? '💀' : '✅') : '　'}</span>
+      <span class="score-name">${esc(G.names[pi])}</span>
+      <span class="score-pts" style="${hasRolled ? (isMax ? 'color:#e17055' : 'color:#00b894') : 'color:#555'}">${hasRolled ? rolls[i] : '—'}</span>`;
+    list.appendChild(li);
+  });
+}
+
+async function sdRoll() {
+  const { players, current } = G.sd;
+  const val = d6();
+  G.sd.rolls[current] = val;
+
+  show(document.getElementById('sd-btn-roll'), false);
+
+  const area = document.getElementById('sd-dice');
+  area.innerHTML = '';
+  const bowlW = area.offsetWidth || 310;
+  const bowlH = area.offsetHeight || 310;
+  const x = Math.round(bowlW / 2 - 28);
+  const y = Math.round(bowlH / 2 - 28);
+
+  const wrap = document.createElement('div');
+  wrap.className = 'die-wrap';
+  wrap.style.left = x + 'px';
+  wrap.style.top  = y + 'px';
+  wrap.appendChild(makeDie3D(val));
+  area.appendChild(wrap);
+
+  sfx.roll();
+  await launchDie(wrap, 0, 0, 0);
+
+  sdRenderScores();
+
+  const isLast = current === players.length - 1;
+  const hint = val === 6 ? 'warn' : val <= 2 ? 'ok' : 'neutral';
+  sdSetHint(hint, `${G.names[players[current]]} は ${val} を出した！`);
+
+  if (isLast) {
+    show(document.getElementById('sd-btn-done'), true);
+  } else {
+    show(document.getElementById('sd-btn-next'), true);
+  }
+}
+
+function sdNext() {
+  G.sd.current++;
+  sdUpdateScreen();
+}
+
+function sdFinish() {
+  const { players, rolls } = G.sd;
+  const maxRoll = Math.max(...rolls);
+  const loserIndices = players.filter((_, i) => rolls[i] === maxRoll);
+
+  if (loserIndices.length === 1) {
+    showResults(loserIndices[0]);
+  } else {
+    setTimeout(() => startSuddenDeath(loserIndices), 500);
+  }
+}
+
+function sdSetHint(type, msg) {
+  const el = document.getElementById('sd-hint');
+  el.className = `hint-bar ${type}`;
+  el.textContent = msg;
+}
+
+// ========== RESULTS ==========
+function showResults(forcedLoserIdx = null) {
+  const sorted = [...G.scores].sort((a,b) => a.score - b.score);
+  const minSc = sorted[0].score;
+  const maxSc = sorted[sorted.length-1].score;
+
+  // Tie detection — only when called without a forced loser (i.e., not from SD)
+  if (forcedLoserIdx === null) {
+    const tiedIndices = G.scores.reduce((acc, s, i) => {
+      if (s.score === maxSc) acc.push(i);
+      return acc;
+    }, []);
+    if (tiedIndices.length >= 2) {
+      startSuddenDeath(tiedIndices);
+      return;
+    }
+  }
+
+  const loser = forcedLoserIdx !== null
+    ? G.scores[forcedLoserIdx]
+    : G.scores.reduce((a,b) => a.score > b.score ? a : b);
+
+  const list = document.getElementById('r-scores');
+  list.innerHTML = '';
+  const medals = ['🥇','🥈','🥉'];
+  sorted.forEach((s, i) => {
+    const li = document.createElement('li');
+    const isW = i === 0;
+    const isL = s === loser;
+    li.className = 'score-item' + (isW ? ' winner' : isL ? ' loser' : '');
+    li.innerHTML = `
+      <span class="score-rank">${medals[i] || (i+1)+'位'}</span>
+      <span class="score-name">${esc(s.name)}${s.zennuki ? ' <span class="zn-badge">全抜き</span>':''}</span>
+      <span class="score-pts">${s.score}</span>`;
+    list.appendChild(li);
+  });
+
+  const base = maxSc - minSc;
+  const mult = G.zennukiRule ? Math.pow(2, G.zennukiCount) : 1;
+  const total = base * mult;
+
+  document.getElementById('r-loser').textContent   =
+    `😵 ${loser.name} の負け！${forcedLoserIdx !== null ? '（サドンデス）' : ''}`;
+  document.getElementById('r-shots').textContent   = total;
+  document.getElementById('r-info').textContent    = `${G.names.length}人 · サイコロ${G.numDice}個`;
+  let formula = `${maxSc} − ${minSc} = ${base} 杯`;
+  if (G.zennukiRule && G.zennukiCount > 0) formula += ` × ${mult}（全抜き ${G.zennukiCount}人)`;
+  document.getElementById('r-formula').textContent = formula;
+
+  showScreen('results');
+  setTimeout(() => sfx.loser(), 600);
+}
+
+function playAgain() {
+  G.scores = []; G.zennukiCount = 0; G.playerIdx = 0;
+  showScreen('game'); initTurn();
+}
+function goSetup() { showScreen('setup'); }
+
+// ========== UTILS ==========
+function d6() { return Math.floor(Math.random() * 6) + 1; }
+
+
+function esc(str) {
+  return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+function showScreen(name) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById('screen-' + name).classList.add('active');
+  window.scrollTo(0, 0);
+}
+</script>
+</body>
+</html>

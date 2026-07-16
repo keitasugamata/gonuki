@@ -63,7 +63,7 @@
       background-clip: text;
       margin: 10px 0 4px;
     }
-    .subtitle { text-align: center; color: #666; font-size: 0.88rem; margin-bottom: 16px; }
+    .subtitle { text-align: center; color: #999; font-size: 0.88rem; margin-bottom: 16px; }
 
     .card {
       background: rgba(255,255,255,0.05);
@@ -138,7 +138,7 @@
 
     .toggle-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
     .toggle-text strong { font-size: 0.95rem; }
-    .toggle-text small { display: block; color: #777; font-size: 0.78rem; margin-top: 2px; }
+    .toggle-text small { display: block; color: #888; font-size: 0.78rem; margin-top: 2px; }
     .toggle { position: relative; width: 52px; height: 28px; flex-shrink: 0; }
     .toggle input { opacity: 0; width: 0; height: 0; }
     .toggle-slider {
@@ -160,12 +160,12 @@
       border-radius: 16px; padding: 14px; text-align: center; margin-bottom: 10px;
     }
     .banner-name { font-size: 1.6rem; font-weight: 900; color: #a29bfe; }
-    .banner-sub  { font-size: 0.82rem; color: #666; margin-top: 3px; }
+    .banner-sub  { font-size: 0.82rem; color: #888; margin-top: 3px; }
 
     .stats-row { display: flex; gap: 8px; margin-bottom: 10px; }
     .stat-box { flex: 1; background: rgba(255,255,255,0.04); border-radius: 12px; padding: 10px 8px; text-align: center; }
     .stat-val { font-size: 1.6rem; font-weight: 900; color: #ffd700; }
-    .stat-lbl { font-size: 0.7rem; color: #666; margin-top: 2px; }
+    .stat-lbl { font-size: 0.7rem; color: #888; margin-top: 2px; }
 
     /* Bowl (chinchinro style top-down view) */
     .dice-area {
@@ -309,7 +309,7 @@
     }
     .die-wrap.removing { animation: diePopOut 0.3s ease-in forwards; pointer-events: none; }
 
-    .empty-state { text-align: center; color: #555; font-size: 0.95rem; padding: 20px; width: 100%; }
+    .empty-state { text-align: center; color: #888; font-size: 0.95rem; padding: 20px; width: 100%; }
     .empty-state.success { color: #00b894; font-size: 1.5rem; }
 
     .hint-bar {
@@ -350,7 +350,7 @@
     .pen-loser  { font-size: 1.2rem; color: #e17055; margin-bottom: 6px; }
     .pen-shots  { font-size: 3.8rem; font-weight: 900; color: #ffd700; line-height: 1; }
     .pen-unit   { font-size: 1.1rem; color: #aaa; margin-top: 4px; }
-    .pen-formula{ font-size: 0.78rem; color: #666; margin-top: 10px; }
+    .pen-formula{ font-size: 0.78rem; color: #888; margin-top: 10px; }
 
     .spacer { flex: 1; }
 
@@ -1018,6 +1018,26 @@ function updateBtns() {
 
 function show(el, visible) { el.style.display = visible ? 'block' : 'none'; }
 
+// ========== DOM PATCH HELPERS ==========
+function patchSelected() {
+  G.dice.forEach(d => {
+    const el = document.querySelector(`#g-dice .die-wrap[data-id="${d.id}"]`);
+    if (!el) return;
+    el.classList.toggle('selected', d.sel);
+  });
+}
+
+function patchRemoveGone() {
+  G.dice.filter(d => d.gone).forEach(d => {
+    const el = document.querySelector(`#g-dice .die-wrap[data-id="${d.id}"]`);
+    if (el) el.remove();
+  });
+  const area = document.getElementById('g-dice');
+  if (!area.querySelector('.die-wrap')) {
+    area.innerHTML = '<div class="empty-state success">🎉 全抜き！</div>';
+  }
+}
+
 // ========== AUTO-REMOVE ==========
 function findBestCombo(dice) {
   // Return largest subset of dice summing to 5 (most dice wins)
@@ -1043,7 +1063,7 @@ async function autoRemoveLoop() {
     G.gotCombo = true;
     // Highlight combo
     combo.forEach(d => { d.sel = true; });
-    renderDice(false);
+    patchSelected();
     const vals = combo.map(d => d.val).sort((a,b) => b-a).join(' + ');
     setHint('ok', `${combo.length}個で5！　${vals} = 5`);
     await sleep(480);
@@ -1051,7 +1071,7 @@ async function autoRemoveLoop() {
     // Animate removal
     sfx.pop();
     combo.forEach(d => {
-      const el = document.querySelector(`.die-wrap[data-id="${d.id}"]`);
+      const el = document.querySelector(`#g-dice .die-wrap[data-id="${d.id}"]`);
       if (el) el.classList.add('removing');
       d.sel = false;
     });
@@ -1063,13 +1083,13 @@ async function autoRemoveLoop() {
     const still = G.dice.filter(d => !d.gone);
     if (!still.length) {
       G.phase = 'done';
-      renderDice(false);
+      patchRemoveGone();
       await sleep(100);
       showZennukiOverlay(G.names[G.playerIdx]);
       updateBtns();
       return;
     }
-    renderDice(false);
+    patchRemoveGone();
     await sleep(180);
   }
 
